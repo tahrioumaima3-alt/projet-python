@@ -25,7 +25,7 @@ class GameModel:
     def __init__(self):
         self.state: str = GameState.MENU
         self.circuit: Circuit | None = None
-        self.car: Car | None = None
+        self.cars: list[Car] = []
         self.available_circuits: list[str] = ["track1", "track2"]
         self.selected_circuit_index: int = 0
 
@@ -63,18 +63,19 @@ class GameModel:
         self.spawn_car()
 
     def spawn_car(self) -> None:
-        """Place la voiture du joueur à sa position de départ."""
-        self.car = Car(7, 1)
+        """Crée les deux voitures à leurs positions de départ."""
+        self.cars = [
+            Car(6, 1),  # Joueur 1
+            Car(8, 1)   # Joueur 2
+        ]   
 
     # ---- Mise à jour -------------------------------------------------
 
     def update(self) -> None:
-        """Met à jour la logique du jeu pour une frame.
-
-        Ne fait rien si on n'est pas en course.
-        """
+        """Met à jour les deux voitures à chaque frame."""
         if self.state != GameState.RACING or self.circuit is None:
             return
-        if self.car is not None:
-            self.car.apply_friction()
-            self.car.update_position()
+
+        for car in self.cars:
+            car.apply_friction()
+            car.update_position()
