@@ -15,6 +15,7 @@ class GameState:
     MENU = "menu"
     SELECT_CIRCUIT = "select_circuit"
     RACING = "racing"
+    FINISHED = "finished"
 
 # --- Couleurs UI ---
 COLOR_BG = (15, 15, 25)
