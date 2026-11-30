@@ -5,11 +5,11 @@ Elle orchestre le chargement du circuit, la sélection de circuit, et
 délègue la logique de course au RaceCoordinator.
 """
 
-from constants import GameState, GRID_ROWS, GRID_COLS
+from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE
 from model.car import Car
 from model.circuit import Circuit
 from model.road_tile import RoadTile
-
+import math
 
 class GameModel:
     """État complet du jeu, indépendant de pygame.
@@ -48,29 +48,114 @@ class GameModel:
         return self.available_circuits[self.selected_circuit_index]
 
     # ---- Chargement --------------------------------------------------
-
     def load_circuit(self) -> None:
-        """Charge le circuit actuellement sélectionné.
+        """Construit un circuit en serpent avec plusieurs terrains."""
 
-        Pour l'instant, charge une grille uniforme de ``RoadTile`` (comme le
-        code de départ). Sera remplacé par un chargement depuis JSON une fois
-        les terrains et blocs implémentés.
-        """
-        grid = [[RoadTile(col=col_idx, row=row_idx)
-                 for col_idx in range(GRID_COLS)]
-                for row_idx in range(GRID_ROWS)]
-        self.circuit = Circuit(grid=grid)
+        grid = []
+        track_cells = set()
+
+        # Première ligne horizontale
+        for col in range(2, 14):
+            for row in (1, 2):
+                track_cells.add((col, row))
+
+        # Virage à droite
+        for row in range(1, 5):
+            for col in (12, 13):
+                track_cells.add((col, row))
+
+        # Deuxième ligne horizontale
+        for col in range(2, 14):
+            for row in (4, 5):
+                track_cells.add((col, row))
+
+        # Virage à gauche
+        for row in range(4, 8):
+            for col in (2, 3):
+                track_cells.add((col, row))
+
+        # Troisième ligne horizontale
+        for col in range(2, 14):
+            for row in (7, 8):
+                track_cells.add((col, row))
+
+        # Dernier virage à droite
+        for row in range(7, 11):
+            for col in (12, 13):
+                track_cells.add((col, row))
+
+        # Dernière ligne horizontale
+        for col in range(2, 14):
+            for row in (10, 11):
+                track_cells.add((col, row))
+
+        # Construction des terrains
+        for row_idx in range(GRID_ROWS):
+            row = []
+
+            for col_idx in range(GRID_COLS):
+                if (col_idx, row_idx) in track_cells:
+                    terrain = "asphalt"
+                elif row_idx < 6 and col_idx > 8:
+                    terrain = "ice"
+                elif row_idx > 6 and col_idx < 8:
+                    terrain = "dirt"
+                else:
+                    terrain = "grass"
+
+                row.append(RoadTile(col=col_idx,row=row_idx,
+                    terrain_type=terrain))
+
+            grid.append(row)
+
+        self.circuit = Circuit(grid=grid,checkpoints=[
+                (12, 1),(2, 4),(12, 7)])
         self.spawn_car()
 
+    
     def spawn_car(self) -> None:
-        """Crée les deux voitures à leurs positions de départ."""
         self.cars = [
-            Car(6, 1),  # Joueur 1
-            Car(8, 1)   # Joueur 2
-        ]   
+            Car(3, 1),
+            Car(3, 2)
+        ]
 
+        for car in self.cars:
+            car.angle = 90
+
+        # Prochain checkpoint à atteindre pour chaque joueur
+        self.checkpoint_progress = [0, 0]
+    def check_checkpoints(self) -> None:
+        """Vérifie le prochain checkpoint de chaque joueur."""
+
+        if self.circuit is None:
+            return
+
+        for i, car in enumerate(self.cars):
+
+            # Vérifier s'il reste des checkpoints
+            progress = self.checkpoint_progress[i]
+
+            if progress >= len(self.circuit.checkpoints):
+                continue
+
+            # Position du prochain checkpoint
+            col, row = self.circuit.checkpoints[progress]
+
+            # Centre de la case du checkpoint
+            checkpoint_x = col * TILE_SIZE + TILE_SIZE // 2
+            checkpoint_y = row * TILE_SIZE + TILE_SIZE // 2
+
+            # Distance entre la voiture et le checkpoint
+            distance = math.sqrt(
+                (car.x - checkpoint_x) ** 2
+                + (car.y - checkpoint_y) ** 2
+            )
+
+            # Le checkpoint est validé si la voiture est suffisamment proche
+            if distance < TILE_SIZE / 2:
+                self.checkpoint_progress[i] += 1
+                print(f"Joueur {i + 1} : checkpoint C{progress + 1} validé !")
     # ---- Mise à jour -------------------------------------------------
-
     def update(self) -> None:
         """Met à jour les deux voitures à chaque frame."""
         if self.state != GameState.RACING or self.circuit is None:
@@ -78,4 +163,5 @@ class GameModel:
 
         for car in self.cars:
             car.apply_friction()
-            car.update_position()
+            car.update_position(car.current_grip)
+        self.check_checkpoints() #on vérifie la position des voitures après leur déplacement

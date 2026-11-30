@@ -1,11 +1,11 @@
 import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE
+    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE,
+    WINDOW_WIDTH, WINDOW_HEIGHT
 )
 GRIP_SCALE = 0.87
 AIR_FRICTION = 0.995
-LATERAL_FRICTION = 0.96 #valeur provisoire , je la remplace apres par un frottement dépendant du terrain
 
 class Car:
     """Représente la voiture du joueur"""
@@ -14,26 +14,46 @@ class Car:
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
         self.speed: float = 0.0
+        self.traction: float = 1.0
+        self.current_grip: float = 1.0
+        self.boost_frames = 0
         self.angle: float = 0.0
         self.sprite = self.build_sprite()
+        self.drift_threshold = 0.8
+        self.drift_friction = 0.80
         #
         self.velocity_x = 0.0 #vitesse horiz
         self.velocity_y = 0.0 #vitesse vertic
         #
     def accelerate(self) -> None:
-        """Augmente la vitesse de la voiture"""
-        self.speed += CAR_ACCELERATION
-#freinage
+        """Augmente la vitesse selon la traction du terrain."""
+        self.speed += CAR_ACCELERATION * self.traction
+
     def brake(self) -> None:
-        """Diminue la vitesse sans la rendre négative"""
-        self.speed = max(0, self.speed - CAR_ACCELERATION)
-#marche arriere
+        """Diminue la vitesse selon la traction du terrain."""
+        self.speed = max(0,
+            self.speed - CAR_ACCELERATION * self.traction
+        )
+
     def reverse(self) -> None:
-        """Diminue la vitesse de la voiture"""
-        self.speed -= CAR_ACCELERATION
-#
-    
-    def update_position(self) -> None:
+        """Fait reculer la voiture selon la traction du terrain."""
+        self.speed -= CAR_ACCELERATION * self.traction
+    def use_item(self) -> None:
+        """Active un boost de vitesse pendant 2 secondes."""
+        self.boost_frames = 300
+    def update_terrain(self, circuit) -> None:
+        """Actualise les caractéristiques du terrain sous la voiture."""
+        tile = circuit.get_tile_at_pixel(self.x, self.y)
+
+        if tile is not None:
+            self.traction = tile.traction
+            self.drift_threshold = tile.drift_threshold
+            self.drift_friction = tile.drift_friction
+        else:
+            self.traction = 1.0
+            self.drift_threshold = 0.8
+            self.drift_friction = 0.80
+    def update_position(self, grip: float = 1.0) -> None:
         """Met à jour la position de la voiture avec le drift"""
         # Direction vers laquelle la voiture regarde
         angle_rad = math.radians(self.angle)
@@ -49,10 +69,22 @@ class Car:
         lateral_speed = (
             self.velocity_x * side_x
             + self.velocity_y * side_y)
-        # La vitesse vers l'avant s'adapte à l'accélération
-        forward_speed += (self.speed - forward_speed) * 0.25
-        # Le glissement latéral diminue progressivement
-        lateral_speed *= LATERAL_FRICTION
+        #Le boost augmente la vitesse de 50 % pendant 2 secondes, uniquement lorsque la voiture avance
+        target_speed = self.speed
+
+        if self.boost_frames > 0:
+            if self.speed > 0:
+                target_speed *= 1.5
+
+            self.boost_frames -= 1
+
+        forward_speed += (target_speed - forward_speed) * 0.25        # Le glissement latéral diminue progressivement
+        # Détermine si la voiture commence à déraper
+        if abs(forward_speed) >= self.drift_threshold:
+            lateral_speed *= self.drift_friction
+        else:
+            # La voiture adhère davantage à la route
+            lateral_speed *= 0.70
         # Reconstruction de la vitesse sur les deux axes
         self.velocity_x = (
             forward_speed * forward_x + lateral_speed * side_x
@@ -64,6 +96,25 @@ class Car:
         self.x += self.velocity_x
         self.y += self.velocity_y
 
+        # Empêcher la voiture de sortir de la fenêtre
+        half_width = CAR_WIDTH / 2
+        half_height = CAR_HEIGHT / 2
+        """si la voiture touche un bord, sa vitesse dans cette direction est annulée"""
+        if self.x < half_width:
+            self.x = half_width
+            self.velocity_x = 0
+
+        elif self.x > WINDOW_WIDTH - half_width:
+            self.x = WINDOW_WIDTH - half_width
+            self.velocity_x = 0
+
+        if self.y < half_height:
+            self.y = half_height
+            self.velocity_y = 0
+
+        elif self.y > WINDOW_HEIGHT - half_height:
+            self.y = WINDOW_HEIGHT - half_height
+            self.velocity_y = 0
     def turn_left(self) -> None:
         """Tourne la voiture vers la gauche"""
         self.angle -= 5

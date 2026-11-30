@@ -17,16 +17,16 @@ class Circuit:
         cols: Nombre de colonnes de la grille.
     """
 
-    def __init__(self, grid: list[list[RoadTile]]):
-        """Construit un circuit à partir d'une grille de tuiles.
-
-        Args:
-            grid: Grille non vide de tuiles, au format ``grid[row][col]``.
-        """
+    def __init__(self,grid: list[list[RoadTile]],
+    checkpoints: list[tuple[int, int]] | None = None
+    ):
         self.grid = grid
         self.rows = len(grid)
         self.cols = len(grid[0]) if grid else 0
 
+        # Positions des checkpoints (colonne, ligne)
+        self.checkpoints = checkpoints if checkpoints is not None else []
+    
     def get_tile(self, col: int, row: int) -> RoadTile | None:
         """Retourne la tuile à la case ``(col, row)``, ou ``None`` si hors grille.
 
