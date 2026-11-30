@@ -26,19 +26,19 @@ class InputHandler:
         """Initialise les dictionnaires de touches pour chaque joueur."""
         self.mappings = [MAPPING_P1, MAPPING_P2]
 
-def get_inputs(self, player_index: int = 0) -> dict:
-    """Retourne un dictionnaire des actions actives pour le joueur donné."""
-    keys = pygame.key.get_pressed()
-    mapping = self.mappings[player_index]
-    actions = {
-        "accelerate": False,
-        "brake": False,
-        "reverse": False,
-        "left": False,
-        "right": False,
-        "use_item": False
-    }
-    for key, action in mapping.items():
-        if keys[key]:
-            actions[action] = True
-    return actions
+    def get_inputs(self, player_index: int = 0) -> dict:
+        """Retourne un dictionnaire des actions actives pour le joueur donné."""
+        keys = pygame.key.get_pressed()
+        mapping = self.mappings[player_index]
+        actions = {
+            "accelerate": False,
+            "brake": False,
+            "reverse": False,
+            "left": False,
+            "right": False,
+            "use_item": False
+        }
+        for key, action in mapping.items():
+            if keys[key]:
+                actions[action] = True
+        return actions
