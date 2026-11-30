@@ -13,8 +13,8 @@ CAR_HEIGHT = 50
 
 class GameState:
     MENU = "menu"
+    SELECT_CIRCUIT = "select_circuit"
     RACING = "racing"
-
 
 # --- Couleurs UI ---
 COLOR_BG = (15, 15, 25)
