@@ -1,3 +1,5 @@
+from pyexpat import model
+
 import pygame
 from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
@@ -23,6 +25,8 @@ class GameView:
             self._draw_select_circuit(model)
         elif model.state == GameState.RACING:
             self._draw_racing(model)
+        elif model.state == GameState.FINISHED:
+            self._draw_finished(model)
         pygame.display.flip()
 
     def _draw_menu(self) -> None:
@@ -80,3 +84,15 @@ class GameView:
         circuit_name = model.get_selected_circuit_name()
         info_surf = self.small_font.render(f"Circuit : {circuit_name} | Échap : Menu", True, COLOR_TEXT)
         self.screen.blit(info_surf, (15, 10))
+        
+    def _draw_finished(self, model: GameModel) -> None:
+        """Affiche l'écran de fin de course et le vainqueur."""
+        cx = WINDOW_WIDTH // 2
+        title_surf = self.font.render("COURSE TERMINÉE !", True, COLOR_ACCENT)
+        self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 180)))
+        winner = getattr(model, "winner", "Joueur 1")
+        winner_surf = self.font.render(f"Gagnant : {winner}", True, COLOR_TEXT)
+        self.screen.blit(winner_surf, winner_surf.get_rect(center=(cx, 280)))
+        help_surf = self.small_font.render("Appuyez sur Entrée pour revenir au menu", True, COLOR_TEXT)
+        self.screen.blit(help_surf, help_surf.get_rect(center=(cx, 420)))
+

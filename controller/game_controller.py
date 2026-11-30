@@ -42,7 +42,10 @@ class GameController:
         elif state == GameState.RACING:
             if key == pygame.K_ESCAPE:
                 self.model.state = GameState.MENU
-
+        elif state == GameState.FINISHED:
+            if key in (pygame.K_RETURN, pygame.K_ESCAPE):
+                self.model.state = GameState.MENU
+                
     def handle_menu_key(self, key: int) -> None:
         """Gère les touches dans le menu principal."""
         if key == pygame.K_RETURN:
@@ -76,6 +79,8 @@ class GameController:
             self.apply_input(self.model.car, p1_input)
         
         self.model.update()
+        if getattr(self.model, "winner", None) is not None:
+            self.model.state = GameState.FINISHED
 
     def apply_input(self, car, player_input: dict) -> None:
         """Applique les commandes d'un joueur à sa voiture."""
