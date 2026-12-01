@@ -50,40 +50,32 @@ class GameModel:
     # ---- Chargement --------------------------------------------------
     def load_circuit(self) -> None:
         """Construit un circuit en serpent avec plusieurs terrains."""
-
         grid = []
         track_cells = set()
-
         # Première ligne horizontale
         for col in range(2, 14):
             for row in (1, 2):
                 track_cells.add((col, row))
-
         # Virage à droite
         for row in range(1, 5):
             for col in (12, 13):
                 track_cells.add((col, row))
-
         # Deuxième ligne horizontale
         for col in range(2, 14):
             for row in (4, 5):
                 track_cells.add((col, row))
-
         # Virage à gauche
         for row in range(4, 8):
             for col in (2, 3):
                 track_cells.add((col, row))
-
         # Troisième ligne horizontale
         for col in range(2, 14):
             for row in (7, 8):
                 track_cells.add((col, row))
-
         # Dernier virage à droite
         for row in range(7, 11):
             for col in (12, 13):
                 track_cells.add((col, row))
-
         # Dernière ligne horizontale
         for col in range(2, 14):
             for row in (10, 11):
@@ -100,6 +92,8 @@ class GameModel:
                     terrain = "ice"
                 elif row_idx > 6 and col_idx < 8:
                     terrain = "dirt"
+                elif col_idx == 0 or col_idx == GRID_COLS - 1:
+                    terrain = "void"
                 else:
                     terrain = "grass"
 
@@ -124,6 +118,10 @@ class GameModel:
 
         # Prochain checkpoint à atteindre pour chaque joueur
         self.checkpoint_progress = [0, 0]
+        # Dernière position sûre de chaque voiture
+        self.last_safe_positions = [
+            (car.x, car.y) for car in self.cars
+            ]
     def check_checkpoints(self) -> None:
         """Vérifie le prochain checkpoint de chaque joueur."""
 
@@ -154,7 +152,39 @@ class GameModel:
             # Le checkpoint est validé si la voiture est suffisamment proche
             if distance < TILE_SIZE / 2:
                 self.checkpoint_progress[i] += 1
+                self.last_safe_positions[i] = (car.x, car.y)
+                """ à chaque checkpoint validé, on enregistre la position actuelle de la voiture. Si elle tombe ensuite dans le vide, 
+                on pourra la téléporter à cet endroit"""
                 print(f"Joueur {i + 1} : checkpoint C{progress + 1} validé !")
+    def respawn_car(self, i: int) -> None:
+        """Replace la voiture à sa dernière position sûre."""
+        car = self.cars[i]
+
+        # Récupérer la dernière position sûre
+        car.x, car.y = self.last_safe_positions[i]
+
+        # Annuler toute sa vitesse
+        car.speed = 0
+        car.velocity_x = 0
+        car.velocity_y = 0
+    def check_void(self) -> None:
+        """On calcule la colonne et la ligne où se trouve la voiture
+           Si elle sort de la grille, on considère qu'elle est dans le vide
+           Si la case contient le terrain "void", on la téléporte"""
+        if self.circuit is None:
+            return
+        for i, car in enumerate(self.cars):
+            col = int(car.x // TILE_SIZE)
+            row = int(car.y // TILE_SIZE)
+            # Vérifier si la voiture est hors de la carte
+            if not (0 <= col < self.circuit.cols and
+                    0 <= row < self.circuit.rows):
+                self.respawn_car(i)
+                continue
+            # Vérifier si la case est du vide
+            tile = self.circuit.grid[row][col]
+            if tile.terrain_type == "void":
+                self.respawn_car(i)
     # ---- Mise à jour -------------------------------------------------
     def update(self) -> None:
         """Met à jour les deux voitures à chaque frame."""
@@ -164,4 +194,5 @@ class GameModel:
         for car in self.cars:
             car.apply_friction()
             car.update_position(car.current_grip)
+        self.check_void()
         self.check_checkpoints() #on vérifie la position des voitures après leur déplacement

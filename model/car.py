@@ -96,25 +96,6 @@ class Car:
         self.x += self.velocity_x
         self.y += self.velocity_y
 
-        # Empêcher la voiture de sortir de la fenêtre
-        half_width = CAR_WIDTH / 2
-        half_height = CAR_HEIGHT / 2
-        """si la voiture touche un bord, sa vitesse dans cette direction est annulée"""
-        if self.x < half_width:
-            self.x = half_width
-            self.velocity_x = 0
-
-        elif self.x > WINDOW_WIDTH - half_width:
-            self.x = WINDOW_WIDTH - half_width
-            self.velocity_x = 0
-
-        if self.y < half_height:
-            self.y = half_height
-            self.velocity_y = 0
-
-        elif self.y > WINDOW_HEIGHT - half_height:
-            self.y = WINDOW_HEIGHT - half_height
-            self.velocity_y = 0
     def turn_left(self) -> None:
         """Tourne la voiture vers la gauche"""
         self.angle -= 5
