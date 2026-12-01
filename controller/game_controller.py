@@ -39,9 +39,17 @@ class GameController:
             self.handle_menu_key(key)
         elif state == GameState.SELECT_CIRCUIT:
             self.handle_select_key(key)
+        #KEYDOWN détecte l'appui initial sur la touche. Le boost ne sera donc pas réactivé à chaque image tant que le joueur garde la touche appuyée
         elif state == GameState.RACING:
             if key == pygame.K_ESCAPE:
                 self.model.state = GameState.MENU
+                return
+            # Utilisation des objets
+            for i, mapping in enumerate(self.input_handler.mappings):
+                if mapping.get(key) == "use_item":
+                    if i < len(self.model.cars):
+                        self.model.cars[i].use_item()
+
         elif state == GameState.FINISHED:
             if key in (pygame.K_RETURN, pygame.K_ESCAPE):
                 self.model.state = GameState.MENU
@@ -72,8 +80,11 @@ class GameController:
         
         if hasattr(self.model, "cars") and len(self.model.cars) > 0:
             for i in range(len(self.model.cars)):
+                car = self.model.cars[i]
+
+                car.update_terrain(self.model.circuit)
                 p_input = self.input_handler.get_inputs(i)
-                self.apply_input(self.model.cars[i], p_input)
+                self.apply_input(car, p_input)
         elif self.model.car is not None:
             p1_input = self.input_handler.get_inputs(0)
             self.apply_input(self.model.car, p1_input)
@@ -92,6 +103,7 @@ class GameController:
             car.turn_left()
         if player_input["right"]:
             car.turn_right()
+        
 
     def render(self) -> None:
         """Demande à la vue de dessiner l'état courant."""

@@ -70,6 +70,20 @@ class GameView:
             for col_idx, tile in enumerate(row):
                 sprite = tile.get_sprite(TILE_SIZE)
                 self.screen.blit(sprite, (col_idx * TILE_SIZE, row_idx * TILE_SIZE))
+        #
+       ###### # Affichage des checkpoints
+        for i, (col, row) in enumerate(model.circuit.checkpoints):
+            center_x = col * TILE_SIZE + TILE_SIZE // 2
+            center_y = row * TILE_SIZE + TILE_SIZE // 2
+
+            pygame.draw.circle(
+                self.screen,
+                (255, 215, 0),
+                (center_x, center_y),18)
+            text = self.small_font.render(f"C{i + 1}", True, (0, 0, 0))
+            text_rect = text.get_rect(center=(center_x, center_y))
+            self.screen.blit(text, text_rect)
+        #
         if hasattr(model, "cars") and len(model.cars) > 0:
             for car in model.cars:
                 surf, rect = car.get_rotated_sprite()
