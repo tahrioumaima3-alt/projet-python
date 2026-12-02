@@ -47,7 +47,8 @@ class GameController:
 
     def start_race(self) -> None:
         '''Charge le circuit, applique le mode de jeu et place les objets Mario Kart.'''
-        self.model.load_circuit()
+        circuit_name = self.model.available_circuits[self.model.selected_circuit_index]
+        self.model.load_circuit(circuit_name)
         self.model.initial_car_states = []
         for car in self.model.cars:
             car.speed = 0

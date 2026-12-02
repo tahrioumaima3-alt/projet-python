@@ -31,7 +31,8 @@ class RoadTile:
             "asphalt": 0.8,
             "grass": 0.5,
             "dirt": 0.45,
-            "ice": 0.2
+            "ice": 0.2,
+            "void": 0.8
         }
         self.drift_threshold = drift_thresholds.get(terrain_type, 0.8)
 
@@ -41,7 +42,8 @@ class RoadTile:
             "asphalt": 0.80,
             "grass": 0.90,
             "dirt": 0.92,
-            "ice": 0.99
+            "ice": 0.99,
+            "void": 0.80
         }
         self.drift_friction = drift_friction.get(terrain_type, 0.80)
 
@@ -50,7 +52,8 @@ class RoadTile:
             "asphalt": 1.0,
             "grass": 0.6,
             "dirt": 0.4,
-            "ice": 0.2
+            "ice": 0.2,
+            "void": 0.0
         }
         self.traction = tractions.get(terrain_type, 1.0)
 
@@ -77,7 +80,8 @@ class RoadTile:
             "asphalt": (80, 80, 90),
             "grass": (50, 150, 50),
             "dirt": (139, 90, 43),
-            "ice": (120, 200, 230)
+            "ice": (120, 200, 230),
+            "void": (20, 20, 20)
         }
 
         color = colors.get(self.terrain_type, (80, 80, 90))

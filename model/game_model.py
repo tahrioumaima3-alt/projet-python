@@ -48,90 +48,80 @@ class GameModel:
         return self.available_circuits[self.selected_circuit_index]
 
     # ---- Chargement --------------------------------------------------
-    def load_circuit(self) -> None:
+    def load_circuit(self, circuit_name: str | None = None) -> None:        
         """Construit un circuit en serpent avec plusieurs terrains."""
+        if circuit_name is None:
+           circuit_name = self.available_circuits[self.selected_circuit_index]
         grid = []
         track_cells = set()
-        # Première ligne horizontale
-        for col in range(2, 14):
-            for row in (1, 2):
-                track_cells.add((col, row))
-        # Virage à droite
-        for row in range(1, 5):
-            for col in (12, 13):
-                track_cells.add((col, row))
-        # Deuxième ligne horizontale
-        for col in range(2, 14):
-            for row in (4, 5):
-                track_cells.add((col, row))
-        # Virage à gauche
-        for row in range(4, 8):
-            for col in (2, 3):
-                track_cells.add((col, row))
-        # Troisième ligne horizontale
-        for col in range(2, 14):
-            for row in (7, 8):
-                track_cells.add((col, row))
-        # Dernier virage à droite
-        for row in range(7, 11):
-            for col in (12, 13):
-                track_cells.add((col, row))
-        # Dernière ligne horizontale
-        for col in range(2, 14):
-            for row in (10, 11):
-                track_cells.add((col, row))
-        # Fermeture du circuit par le bord gauche
-        for row in range(1, 11):
-            track_cells.add((0, row))
-
-        # Raccord avec la ligne de départ
-        track_cells.add((1, 1))
-
-        # Raccord avec la dernière ligne
-        track_cells.add((1, 10))
-        """Cela crée une route verticale à gauche qui relie la première ligne horizontale à la dernière
-        Le circuit formera ainsi une boucle fermée"""
-        for row in range(1, 12):
-            for col in (2, 3):
-                track_cells = set()
-                # Ligne horizontale du haut
+        if circuit_name == "track1":
+             # Construction du premier circuit
+                # Première ligne horizontale
                 for col in range(2, 14):
                     for row in (1, 2):
-                        track_cells = set()
-                        # Première ligne horizontale
-                        for col in range(2, 14):
-                            for row in (1, 2):
-                                track_cells.add((col, row))
+                        track_cells.add((col, row))
+                # Virage à droite
+                for row in range(1, 5):
+                    for col in (12, 13):
+                        track_cells.add((col, row))
+                # Deuxième ligne horizontale
+                for col in range(2, 14):
+                    for row in (4, 5):
+                        track_cells.add((col, row))
+                # Virage à gauche
+                for row in range(4, 8):
+                    for col in (2, 3):
+                        track_cells.add((col, row))
+                # Troisième ligne horizontale
+                for col in range(2, 14):
+                    for row in (7, 8):
+                        track_cells.add((col, row))
+                # Dernier virage à droite
+                for row in range(7, 11):
+                    for col in (12, 13):
+                        track_cells.add((col, row))
+                # Dernière ligne horizontale
+                for col in range(2, 14):
+                    for row in (10, 11):
+                        track_cells.add((col, row))
+                # Fermeture du circuit par le bord gauche
+                for row in range(1, 11):
+                    track_cells.add((0, row))
 
-                        # Virage à droite
-                        for row in range(1, 5):
-                            for col in (12, 13):
-                                track_cells.add((col, row))
+                # Raccord avec la ligne de départ
+                track_cells.add((1, 1))
+                # Raccord avec la dernière ligne
+                track_cells.add((1, 10))
+        elif circuit_name == "track2":
+            # Première ligne verticale à gauche
+            for row in range(1, 11):
+                for col in (1, 2):
+                    track_cells.add((col, row))
 
-                        # Deuxième ligne horizontale
-                        for col in range(2, 14):
-                            for row in (4, 5):
-                                track_cells.add((col, row))
+            # Virage en haut
+            for col in range(1, 8):
+                for row in (1, 2):
+                    track_cells.add((col, row))
 
-                        # Virage à gauche
-                        for row in range(4, 8):
-                            for col in (2, 3):
-                                track_cells.add((col, row))
+            # Montée vers la droite
+            for row in range(1, 5):
+                for col in (7, 8):
+                    track_cells.add((col, row))
 
-                        # Troisième ligne horizontale
-                        for col in range(2, 14):
-                            for row in (7, 8):
-                                track_cells.add((col, row))
+            # Ligne horizontale supérieure
+            for col in range(7, 15):
+                for row in (4, 5):
+                    track_cells.add((col, row))
 
-                        # Dernier virage à droite
-                        for row in range(7, 11):
-                            for col in (12, 13):
-                                track_cells.add((col, row))
+            # Descente à droite
+            for row in range(4, 11):
+                for col in (13, 14):
+                    track_cells.add((col, row))
 
-                        # Dernière ligne horizontale
-                        for col in range(2, 14):
-                            for row in (10, 11):
-                                track_cells.add((col, row))
+            # Ligne horizontale inférieure
+            for col in range(1, 14):
+                for row in (9, 10):
+                    track_cells.add((col, row))        
         # Construction des terrains
         for row_idx in range(GRID_ROWS):
             row = []
@@ -153,20 +143,24 @@ class GameModel:
 
             grid.append(row)
 
-        self.circuit = Circuit(
-            grid=grid,
-            checkpoints=[(12, 1), (2, 4), (12, 7)],
+        if circuit_name == "track1":
+            checkpoints = [(12, 1), (2, 4), (12, 7)]
             finish_line = (2, 10)
-        )
+
+        else:
+            checkpoints = [(7, 4), (13, 7), (2, 9)]
+            finish_line = (1, 1)
+
+        self.circuit = Circuit(grid=grid,checkpoints=checkpoints,
+            finish_line=finish_line)
         self.spawn_car()
 
     
     def spawn_car(self) -> None:
         self.cars = [
-            Car(3, 1),
-            Car(3, 2)
-        ]
-
+        Car(3, 1, color=(230, 35, 35)),  # Joueur 1 : rouge
+        Car(3, 2, color=(40, 185, 65))  # Joueur 2 : vert
+         ]
         for car in self.cars:
             car.angle = 90
 

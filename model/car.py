@@ -9,7 +9,8 @@ AIR_FRICTION = 0.995
 
 class Car:
     """Représente la voiture du joueur"""
-    def __init__(self, start_col: int, start_row: int):
+    def __init__(self, start_col: int, start_row: int,
+             color: tuple = (230, 35, 35)):        
         """Initialise la position, la vitesse et l'image de la voiture"""
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
@@ -18,6 +19,7 @@ class Car:
         self.current_grip: float = 1.0
         self.boost_frames = 0
         self.angle: float = 0.0
+        self.color = color
         self.sprite = self.build_sprite()
         self.drift_threshold = 0.8
         self.drift_friction = 0.80
@@ -106,12 +108,45 @@ class Car:
         """Simule les frottements de l'air sur la vitesse de la voiture"""
         self.speed *= AIR_FRICTION
 #
+    
     def build_sprite(self) -> pygame.Surface:
-        """Crée l'image rectangulaire de la voiture"""
+        """Crée une voiture vue du dessus."""
         surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
-        pygame.draw.rect(surf, (255, 0, 0), (0, 0, CAR_WIDTH,
-                         CAR_HEIGHT), border_radius=5)
+
+        # Roues noires
+        wheel_color = (25, 25, 25)
+        pygame.draw.rect(surf, wheel_color, (1, 8, 7, 13), border_radius=2)
+        pygame.draw.rect(surf, wheel_color, (CAR_WIDTH - 8, 8, 7, 13), border_radius=2)
+        pygame.draw.rect(surf, wheel_color, (1, 30, 7, 13), border_radius=2)
+        pygame.draw.rect(surf, wheel_color, (CAR_WIDTH - 8, 30, 7, 13), border_radius=2)
+
+        # Carrosserie
+        pygame.draw.rect(
+            surf, self.color,
+            (5, 2, CAR_WIDTH - 10, CAR_HEIGHT - 4),
+            border_radius=7
+        )
+
+        # Pare-brise avant
+        pygame.draw.rect(
+            surf, (100, 190, 220),
+            (9, 7, CAR_WIDTH - 18, 11),
+            border_radius=4
+        )
+
+        # Vitre arrière
+        pygame.draw.rect(
+            surf, (70, 130, 160),
+            (9, 29, CAR_WIDTH - 18, 9),
+            border_radius=3
+        )
+
+        # Phares avant
+        pygame.draw.rect(surf, (255, 245, 170), (8, 2, 5, 3), border_radius=1)
+        pygame.draw.rect(surf, (255, 245, 170), (CAR_WIDTH - 13, 2, 5, 3), border_radius=1)
+
         return surf
+
 
     def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
         """Retourne l'image tournée et le rectangle de la voiture"""
