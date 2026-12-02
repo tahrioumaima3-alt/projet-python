@@ -156,7 +156,7 @@ class GameModel:
         self.circuit = Circuit(
             grid=grid,
             checkpoints=[(12, 1), (2, 4), (12, 7)],
-            finish_line=(3, 1)
+            finish_line = (2, 10)
         )
         self.spawn_car()
 
@@ -215,27 +215,53 @@ class GameModel:
                 on pourra la téléporter à cet endroit"""
                 print(f"Joueur {i + 1} : checkpoint C{progress + 1} validé !")
     def check_finish_line(self) -> None:
-        """Vérifie si une voiture franchit la ligne d'arrivée."""
+        '''Vérifie si une voiture franchit l'une des 2 lignes d'arrivée après tous les checkpoints.'''
         if self.circuit is None or self.circuit.finish_line is None:
             return
         col, row = self.circuit.finish_line
-        finish_x = col * TILE_SIZE + TILE_SIZE // 2
-        finish_y = row * TILE_SIZE + TILE_SIZE // 2
+        min_y = row * TILE_SIZE - 10
+        max_y = (row + 2) * TILE_SIZE + 10
+        max_x = (col + 1) * TILE_SIZE
+        data = self.__dict__
+        init_states = data.get("initial_car_states", [])
+
         for i, car in enumerate(self.cars):
-            # Tous les checkpoints doivent être validés
+            # Obligation de valider tous les checkpoints dans l'ordre
             if self.checkpoint_progress[i] < len(self.circuit.checkpoints):
                 continue
-            distance = math.sqrt(
-                (car.x - finish_x) ** 2
-                + (car.y - finish_y) ** 2 )
-            if distance < TILE_SIZE / 2:
+            if car.x <= max_x and min_y <= car.y <= max_y:
                 self.lap_counts[i] += 1
                 self.checkpoint_progress[i] = 0
-                """après 3 tours, l'état du jeu passe à FINISHED"""
                 if self.lap_counts[i] >= self.total_laps:
-                    print(f"Joueur {i + 1} a gagné !")
+                    names = data.get("player_names", [])
+                    self.winner = names[i] if i < len(names) else f"Joueur {i + 1}"
+                    self.winner_index = i
                     self.state = GameState.FINISHED
                     return
+                # Replacer la voiture dans son état initial exact pour le circuit courant
+                if i < len(init_states):
+                    start_x, start_y, start_angle = init_states[i]
+                else:
+                    start_x = 3 * TILE_SIZE + TILE_SIZE // 2
+                    start_y = (1 + i) * TILE_SIZE + TILE_SIZE // 2
+                    start_angle = 0
+                car.x = start_x
+                car.y = start_y
+                car.angle = start_angle
+                car.speed = 0
+                car.velocity_x = 0
+                car.velocity_y = 0
+                safe_pos = data.get("last_safe_positions", [])
+                if i < len(safe_pos):
+                    safe_pos[i] = (start_x, start_y)
+                # Couper tout effet résiduel (tête-à-queue, boost) au changement de tour
+                stuns = data.get("stun_timers", [])
+                if i < len(stuns):
+                    stuns[i] = 0.0
+                boosts = data.get("boost_timers", [])
+                if i < len(boosts):
+                    boosts[i] = 0.0
+
     def respawn_car(self, i: int) -> None:
         """Replace la voiture à sa dernière position sûre."""
         car = self.cars[i]
@@ -272,7 +298,7 @@ class GameModel:
         for car in self.cars:
             car.apply_friction()
             car.update_position(car.current_grip)
-        self.check_void()
-        self.check_checkpoints() #on vérifie la position des voitures après leur déplacement
-        """vérifier à chaque mise à jour si un joueur a terminé ses checkpoints et atteint la ligne d'arrivée"""
-        self.check_finish_line() 
+        self.check_checkpoints()
+        self.check_finish_line()
+        self.check_void() #on vérifie la position des voitures après leur déplacement
+        """vérifier à chaque mise à jour si un joueur a terminé ses checkpoints et atteint la ligne d'arrivée""" 

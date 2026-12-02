@@ -15,6 +15,7 @@ class GameState:
     MENU = "menu"
     SELECT_CIRCUIT = "select_circuit"
     RACING = "racing"
+    PAUSED = "paused"
     FINISHED = "finished"
 
 # --- Couleurs UI ---
@@ -23,3 +24,5 @@ COLOR_TEXT = (240, 240, 240)
 COLOR_ACCENT = (255, 200, 0)
 COLOR_PANEL = (30, 30, 50)
 COLOR_PANEL_BORDER = (60, 60, 100)
+COLOR_CHECKPOINT = (255, 215, 0)
+COLOR_CHECKPOINT_TEXT = (0, 0, 0)
