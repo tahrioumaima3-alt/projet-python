@@ -80,7 +80,58 @@ class GameModel:
         for col in range(2, 14):
             for row in (10, 11):
                 track_cells.add((col, row))
+        # Fermeture du circuit par le bord gauche
+        for row in range(1, 11):
+            track_cells.add((0, row))
 
+        # Raccord avec la ligne de départ
+        track_cells.add((1, 1))
+
+        # Raccord avec la dernière ligne
+        track_cells.add((1, 10))
+        """Cela crée une route verticale à gauche qui relie la première ligne horizontale à la dernière
+        Le circuit formera ainsi une boucle fermée"""
+        for row in range(1, 12):
+            for col in (2, 3):
+                track_cells = set()
+                # Ligne horizontale du haut
+                for col in range(2, 14):
+                    for row in (1, 2):
+                        track_cells = set()
+                        # Première ligne horizontale
+                        for col in range(2, 14):
+                            for row in (1, 2):
+                                track_cells.add((col, row))
+
+                        # Virage à droite
+                        for row in range(1, 5):
+                            for col in (12, 13):
+                                track_cells.add((col, row))
+
+                        # Deuxième ligne horizontale
+                        for col in range(2, 14):
+                            for row in (4, 5):
+                                track_cells.add((col, row))
+
+                        # Virage à gauche
+                        for row in range(4, 8):
+                            for col in (2, 3):
+                                track_cells.add((col, row))
+
+                        # Troisième ligne horizontale
+                        for col in range(2, 14):
+                            for row in (7, 8):
+                                track_cells.add((col, row))
+
+                        # Dernier virage à droite
+                        for row in range(7, 11):
+                            for col in (12, 13):
+                                track_cells.add((col, row))
+
+                        # Dernière ligne horizontale
+                        for col in range(2, 14):
+                            for row in (10, 11):
+                                track_cells.add((col, row))
         # Construction des terrains
         for row_idx in range(GRID_ROWS):
             row = []
@@ -102,8 +153,11 @@ class GameModel:
 
             grid.append(row)
 
-        self.circuit = Circuit(grid=grid,checkpoints=[
-                (12, 1),(2, 4),(12, 7)])
+        self.circuit = Circuit(
+            grid=grid,
+            checkpoints=[(12, 1), (2, 4), (12, 7)],
+            finish_line=(3, 1)
+        )
         self.spawn_car()
 
     
@@ -118,6 +172,10 @@ class GameModel:
 
         # Prochain checkpoint à atteindre pour chaque joueur
         self.checkpoint_progress = [0, 0]
+        # Nombre de tours effectués par chaque joueur
+        self.lap_counts = [0, 0]
+        # Nombre de tours nécessaires pour terminer la course
+        self.total_laps = 3
         # Dernière position sûre de chaque voiture
         self.last_safe_positions = [
             (car.x, car.y) for car in self.cars
@@ -156,13 +214,33 @@ class GameModel:
                 """ à chaque checkpoint validé, on enregistre la position actuelle de la voiture. Si elle tombe ensuite dans le vide, 
                 on pourra la téléporter à cet endroit"""
                 print(f"Joueur {i + 1} : checkpoint C{progress + 1} validé !")
+    def check_finish_line(self) -> None:
+        """Vérifie si une voiture franchit la ligne d'arrivée."""
+        if self.circuit is None or self.circuit.finish_line is None:
+            return
+        col, row = self.circuit.finish_line
+        finish_x = col * TILE_SIZE + TILE_SIZE // 2
+        finish_y = row * TILE_SIZE + TILE_SIZE // 2
+        for i, car in enumerate(self.cars):
+            # Tous les checkpoints doivent être validés
+            if self.checkpoint_progress[i] < len(self.circuit.checkpoints):
+                continue
+            distance = math.sqrt(
+                (car.x - finish_x) ** 2
+                + (car.y - finish_y) ** 2 )
+            if distance < TILE_SIZE / 2:
+                self.lap_counts[i] += 1
+                self.checkpoint_progress[i] = 0
+                """après 3 tours, l'état du jeu passe à FINISHED"""
+                if self.lap_counts[i] >= self.total_laps:
+                    print(f"Joueur {i + 1} a gagné !")
+                    self.state = GameState.FINISHED
+                    return
     def respawn_car(self, i: int) -> None:
         """Replace la voiture à sa dernière position sûre."""
         car = self.cars[i]
-
         # Récupérer la dernière position sûre
         car.x, car.y = self.last_safe_positions[i]
-
         # Annuler toute sa vitesse
         car.speed = 0
         car.velocity_x = 0
@@ -196,3 +274,5 @@ class GameModel:
             car.update_position(car.current_grip)
         self.check_void()
         self.check_checkpoints() #on vérifie la position des voitures après leur déplacement
+        """vérifier à chaque mise à jour si un joueur a terminé ses checkpoints et atteint la ligne d'arrivée"""
+        self.check_finish_line() 

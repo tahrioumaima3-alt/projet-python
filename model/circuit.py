@@ -17,16 +17,22 @@ class Circuit:
         cols: Nombre de colonnes de la grille.
     """
 
-    def __init__(self,grid: list[list[RoadTile]],
-    checkpoints: list[tuple[int, int]] | None = None
-    ):
+    def __init__(self,
+        grid: list[list[RoadTile]],
+        checkpoints: list[tuple[int, int]] | None = None,
+        finish_line: tuple[int, int] | None = None):
+        """inish_line stocke la position de la ligne d'arrivée sous forme (colonne, ligne)
+        On utilise None par défaut pour ne pas obliger tous les circuits à avoir 
+        immédiatement une ligne d'arrivée"""
         self.grid = grid
         self.rows = len(grid)
         self.cols = len(grid[0]) if grid else 0
 
         # Positions des checkpoints (colonne, ligne)
         self.checkpoints = checkpoints if checkpoints is not None else []
-    
+        # Position de la ligne d'arrivée (colonne, ligne)
+        self.finish_line = finish_line
+
     def get_tile(self, col: int, row: int) -> RoadTile | None:
         """Retourne la tuile à la case ``(col, row)``, ou ``None`` si hors grille.
 
