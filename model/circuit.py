@@ -5,25 +5,23 @@ from constants import TILE_SIZE
 
 
 class Circuit:
-    """Grille rectangulaire de tuiles formant le circuit.
-
+    """Grille rectangulaire de tuiles formant le circuit
     Les tuiles sont indexées ``grid[row][col]`` (ligne puis colonne), comme
     le veut la convention des tableaux 2D en Python. Les coordonnées
-    ``(col, row)`` sont donc **inversées** par rapport à un accès direct.
-
+    ``(col, row)`` sont donc **inversées** par rapport à un accès direct
     Attributes:
         grid: Grille de tuiles, ``grid[row][col]``.
         rows: Nombre de lignes de la grille.
-        cols: Nombre de colonnes de la grille.
-    """
+        cols: Nombre de colonnes de la grille. """
 
     def __init__(self,
         grid: list[list[RoadTile]],
         checkpoints: list[tuple[int, int]] | None = None,
         finish_line: tuple[int, int] | None = None):
-        """inish_line stocke la position de la ligne d'arrivée sous forme (colonne, ligne)
-        On utilise None par défaut pour ne pas obliger tous les circuits à avoir 
-        immédiatement une ligne d'arrivée"""
+        """on initialise le circuit à partir d'une grille de tuiles
+        Enregistre également les checkpoints et la position de la ligne
+        d'arrivée. Si aucune position n'est fournie, la liste des checkpoints
+        reste vide et la ligne d'arrivée est définie à None"""
         self.grid = grid
         self.rows = len(grid)
         self.cols = len(grid[0]) if grid else 0
@@ -35,11 +33,9 @@ class Circuit:
 
     def get_tile(self, col: int, row: int) -> RoadTile | None:
         """Retourne la tuile à la case ``(col, row)``, ou ``None`` si hors grille.
-
         Args:
             col: Indice de colonne (0 = gauche).
             row: Indice de ligne (0 = haut).
-
         Returns:
             La tuile demandée, ou ``None`` si ``(col, row)`` est en dehors.
         """
@@ -62,9 +58,9 @@ class Circuit:
         return self.get_tile(col, row)
 
     def pixel_width(self) -> int:
-        """Retourne la largeur du circuit en pixels."""
+        """Retourne la largeur du circuit en pixels"""
         return self.cols * TILE_SIZE
 
     def pixel_height(self) -> int:
-        """Retourne la hauteur du circuit en pixels."""
+        """Retourne la hauteur du circuit en pixels"""
         return self.rows * TILE_SIZE

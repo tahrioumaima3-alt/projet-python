@@ -13,9 +13,19 @@ STAR_COLORS = [(255, 70, 70), (255, 215, 0), (60, 220, 90), (60, 170, 255), (210
 
 
 class GameView:
-    '''Vue graphique style Mario Kart 2D.'''
+    """Gère l'affichage graphique du jeu
+    Cette classe affiche les différents écrans du jeu : menu principal,
+    sélection du circuit, course, pause et écran de fin. Elle représente
+    également les voitures, les terrains, les objets et les informations
+    utiles pendant la course.
+    """
 
     def __init__(self, screen: pygame.Surface):
+        """Initialise la vue et prépare les polices utilisées.
+
+        Args:
+            screen: Surface pygame sur laquelle le jeu sera affiché.
+        """
         self.screen = screen
         self.title_font = pygame.font.SysFont("Arial", 48, bold=True)
         self.font = pygame.font.SysFont("Arial", 24, bold=True)
@@ -23,6 +33,10 @@ class GameView:
         self.big_font = pygame.font.SysFont("Arial", 72, bold=True)
 
     def draw(self, model: GameModel) -> None:
+        """Affiche l'écran correspondant à l'état actuel du jeu.
+        Args:
+            model: Modèle contenant les données et l'état du jeu.
+        """
         self.screen.fill(COLOR_BG)
         if model.state == GameState.MENU:
             self._draw_menu(model)
@@ -38,6 +52,11 @@ class GameView:
         pygame.display.flip()
 
     def _draw_checker_banner(self, y: int, height: int = 24) -> None:
+        """Dessine une bande décorative à damier.
+        Args:
+            y: Position verticale de la bande.
+            height: Hauteur de la bande en pixels.
+        """
         cell = height // 2
         cols = WINDOW_WIDTH // cell + 1
         for r in range(2):
@@ -46,6 +65,12 @@ class GameView:
                 pygame.draw.rect(self.screen, color, pygame.Rect(c * cell, y + r * cell, cell, cell))
 
     def _format_circuit_name(self, raw_name: str) -> str:
+        """Transforme l'identifiant d'un circuit en nom affichable.
+        Args:
+            raw_name: Identifiant du circuit, par exemple track1.
+        Returns:
+            Nom du circuit destiné à être affiché à l'écran.
+        """
         clean = raw_name.replace("track", "Circuit ").replace("Track", "Circuit ")
         if "1" in clean:
             return f"{clean} - Circuit Mario"
@@ -54,6 +79,10 @@ class GameView:
         return clean
 
     def _draw_menu(self, model: GameModel) -> None:
+        """Dessine le menu principal avec les options de jeu.
+        Affiche le titre, le mode de jeu, la cylindrée, l'accès à la
+        sélection des circuits et les commandes principales.
+        """
         self._draw_checker_banner(0, 28)
         self._draw_checker_banner(WINDOW_HEIGHT - 28, 28)
         cx = WINDOW_WIDTH // 2
@@ -98,6 +127,10 @@ class GameView:
         self.screen.blit(controls, controls.get_rect(center=(cx, WINDOW_HEIGHT - 60)))
 
     def _draw_select_circuit(self, model: GameModel) -> None:
+        """Affiche l'écran de sélection des circuits.
+        Présente les circuits disponibles et met en évidence celui
+        qui est actuellement sélectionné.
+        """
         self._draw_checker_banner(0, 24)
         self._draw_checker_banner(WINDOW_HEIGHT - 24, 24)
         cx = WINDOW_WIDTH // 2
@@ -129,23 +162,28 @@ class GameView:
         self.screen.blit(help_surf, help_surf.get_rect(center=(cx, WINDOW_HEIGHT - 65)))
 
     def _draw_racing(self, model: GameModel) -> None:
+        """Dessine tous les éléments visibles pendant la course
+        Affiche les terrains, les lignes de départ et d'arrivée,
+        les checkpoints, les objets, les voitures et les informations
+        de course.
+        """
         if model.circuit is None:
             return
         data = model.__dict__
 
-        # 1. Tuiles du circuit
+        #Tuiles du circuit
         for row_idx, row in enumerate(model.circuit.grid):
             for col_idx, tile in enumerate(row):
                 self.screen.blit(tile.get_sprite(TILE_SIZE), (col_idx * TILE_SIZE, row_idx * TILE_SIZE))
 
-        # 2. 2 lignes de départ en haut à gauche (cases 3,1 et 3,2)
+        #lignes de départ en haut à gauche
         start_x = 4 * TILE_SIZE - 14
         for s_row in (1, 2):
             start_y = s_row * TILE_SIZE
             pygame.draw.rect(self.screen, (255, 255, 255), pygame.Rect(start_x, start_y, 8, TILE_SIZE))
             pygame.draw.rect(self.screen, LUIGI_GREEN, pygame.Rect(start_x + 8, start_y, 6, TILE_SIZE))
 
-        # 3. 2 lignes d'arrivée en damier (cases f_row et f_row + 1)
+        #Affichage de la ligne d'arrivée en damier
         if model.circuit.finish_line is not None:
             f_col, f_row = model.circuit.finish_line
             cell = TILE_SIZE // 4
@@ -156,7 +194,7 @@ class GameView:
                         rect = pygame.Rect(f_col * TILE_SIZE + c * cell, lane_row * TILE_SIZE + r * cell, cell, cell)
                         pygame.draw.rect(self.screen, color, rect)
 
-        # 4. Checkpoints
+        #Checkpoints
         for i, (col, row) in enumerate(model.circuit.checkpoints):
             cx = col * TILE_SIZE + TILE_SIZE // 2
             cy = row * TILE_SIZE + TILE_SIZE // 2
@@ -165,7 +203,7 @@ class GameView:
             text = self.small_font.render(f"C{i + 1}", True, COLOR_CHECKPOINT_TEXT)
             self.screen.blit(text, text.get_rect(center=(cx, cy)))
 
-        # 5. Pièces d'or Mario
+        #Pièces d'or Mario
         for coin in data.get("coins", []):
             if coin["active"]:
                 cx, cy = int(coin["x"]), int(coin["y"])
@@ -173,7 +211,7 @@ class GameView:
                 pygame.draw.circle(self.screen, (200, 140, 0), (cx, cy), 10, 2)
                 pygame.draw.line(self.screen, (255, 250, 200), (cx, cy - 5), (cx, cy + 5), 2)
 
-        # 6. Boîtes à objets (?)
+        #Boîtes à objets (?)
         for box in data.get("item_boxes", []):
             if box["active"]:
                 bx, by = int(box["x"]), int(box["y"])
@@ -183,14 +221,14 @@ class GameView:
                 q = self.small_font.render("?", True, (255, 255, 255))
                 self.screen.blit(q, q.get_rect(center=(bx, by)))
 
-        # 7. Peaux de bananes posées sur la piste
+        #Peaux de bananes posées sur la piste
         for b in data.get("bananas", []):
             bx, by = int(b["x"]), int(b["y"])
             pts = [(bx, by - 10), (bx - 10, by + 8), (bx + 10, by + 8)]
             pygame.draw.polygon(self.screen, (255, 235, 30), pts)
             pygame.draw.polygon(self.screen, (140, 100, 0), pts, 2)
 
-        # 8. Voitures avec badges Mario (J1) / Luigi (J2) et effets (Étoile / Champignon)
+        #Voitures avec badges Mario (J1) / Luigi (J2) et effets (Étoile / Champignon)
         star_timers = data.get("star_timers", [0.0, 0.0])
         boost_timers = data.get("boost_timers", [0.0, 0.0])
         tick = pygame.time.get_ticks() // 90
@@ -214,7 +252,7 @@ class GameView:
             l_surf = self.small_font.render(letter, True, (255, 255, 255))
             self.screen.blit(l_surf, l_surf.get_rect(center=(cx, cy - 22)))
 
-        # 9. Bandeau HUD + Notifications + Feux de départ
+        #Bandeau HUD + Notifications + Feux de départ
         self._draw_hud(model)
         self._draw_notification(model)
 
@@ -224,6 +262,10 @@ class GameView:
             self._draw_go_banner()
 
     def _draw_hud(self, model: GameModel) -> None:
+        """Affiche les informations de course en haut de l'écran.
+        Présente le circuit, la cylindrée, le temps, les tours,
+        les checkpoints, les pièces et les objets de chaque joueur.
+        """
         data = model.__dict__
         hud_bar = pygame.Rect(0, 0, WINDOW_WIDTH, 48)
         pygame.draw.rect(self.screen, COLOR_PANEL, hud_bar)
@@ -255,6 +297,7 @@ class GameView:
             self.screen.blit(self.small_font.render(info, True, p_col), (320 + i * 350, 14))
 
     def _draw_notification(self, model: GameModel) -> None:
+        """Affiche une notification en bas de l'écran si elle existe"""
         msg = model.__dict__.get("notification", "")
         if not msg:
             return
@@ -266,6 +309,10 @@ class GameView:
         self.screen.blit(surf, surf.get_rect(center=box.center))
 
     def _draw_countdown(self, countdown: float) -> None:
+        """Affiche le compte à rebours avant le départ de la course.
+        Args:
+            countdown: Temps restant avant le départ.
+        """
         cx, cy = WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2
         num = min(3, int(countdown) + 1)
         panel = pygame.Rect(cx - 120, cy - 85, 240, 170)
@@ -285,6 +332,7 @@ class GameView:
         self.screen.blit(surf, surf.get_rect(center=(cx, cy + 32)))
 
     def _draw_go_banner(self) -> None:
+        """Affiche le message GO lorsque la course commence."""
         cx, cy = WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2
         panel = pygame.Rect(cx - 110, cy - 55, 220, 110)
         pygame.draw.rect(self.screen, COLOR_PANEL, panel, border_radius=16)
@@ -293,6 +341,7 @@ class GameView:
         self.screen.blit(surf, surf.get_rect(center=(cx, cy)))
 
     def _draw_pause_overlay(self) -> None:
+        """Affiche le panneau de pause par-dessus la course."""
         cx, cy = WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2
         panel = pygame.Rect(cx - 250, cy - 105, 500, 210)
         pygame.draw.rect(self.screen, COLOR_PANEL, panel, border_radius=14)
@@ -308,6 +357,10 @@ class GameView:
         self.screen.blit(help_text, help_text.get_rect(center=(cx, cy + 45)))
 
     def _draw_finished(self, model: GameModel) -> None:
+        """Affiche l'écran de fin de course et le classement des joueurs.
+        Présente le vainqueur, le temps final et les résultats de chaque
+        joueur en fonction de sa progression dans la course.
+        """
         data = model.__dict__
         self._draw_checker_banner(0, 24)
         self._draw_checker_banner(WINDOW_HEIGHT - 24, 24)
@@ -316,7 +369,7 @@ class GameView:
         minutes = int(race_time // 60)
         seconds = race_time % 60
         time_str = f"{minutes:02d}:{seconds:04.1f}"
-
+        # Panneau principal de fin de course.
         panel = pygame.Rect(cx - 340, 52, 680, 560)
         pygame.draw.rect(self.screen, COLOR_PANEL, panel, border_radius=16)
         pygame.draw.rect(self.screen, GOLD, panel, 4, border_radius=16)
@@ -332,6 +385,7 @@ class GameView:
         subtitle = self.small_font.render("COURSE TERMINÉE  -  PODIUM COUPE CHAMPIGNON", True, COLOR_TEXT)
         self.screen.blit(subtitle, subtitle.get_rect(center=(cx, 180)))
 
+        # Mise en évidence du vainqueur
         winner = data.get("winner", "Mario (J1)")
         win_box = pygame.Rect(cx - 270, 206, 540, 82)
         pygame.draw.rect(self.screen, (40, 55, 85), win_box, border_radius=10)
@@ -352,7 +406,8 @@ class GameView:
         total_cp = len(model.circuit.checkpoints) if model.circuit else 3
         nb_cars = len(data.get("cars", []))
         names = data.get("player_names", ["Mario (J1)", "Luigi (J2)"])
-
+        
+        # Classement selon les tours, les checkpoints et les pièces
         players = list(range(nb_cars))
         players.sort(
             key=lambda idx: (

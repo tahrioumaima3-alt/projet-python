@@ -8,25 +8,29 @@ from constants import TILE_SIZE
 class RoadTile:
     """Tuile carrée de route, avec rendu pygame mis en cache.
 
-    Une tuile connaît sa position ``(col, row)`` dans la grille et sait se
-    dessiner. Le sprite (surface pygame) est construit **paresseusement**
-    (lazy) la première fois qu'on le demande, puis mis en cache tant que la
-    taille demandée ne change pas.
+    Chaque tuile possède une position dans la grille et un type de terrain.
+    Ses propriétés (traction, seuil de dérapage et frottement) dépendent
+    du terrain. Son sprite est construit à la première demande puis conservé
+    en mémoire pour éviter de le recréer inutilement
 
     Attributes:
         col: Indice de colonne de la tuile dans la grille.
         row: Indice de ligne de la tuile dans la grille.
+        drift_threshold: Seuil de vitesse à partir duquel le dérapage apparaît.
+        drift_friction: Facteur qui contrôle la conservation de la vitesse latérale.
+        traction: Adhérence du terrain.
         sprite: Surface pygame en cache, ou ``None`` si pas encore construite.
     """
 
     
     def __init__(self, col: int, row: int, terrain_type: str = "asphalt"):
+        """Initialise une tuile avec sa position et son type de terrain
+        Définit les propriétés de conduite en fonction du terrain choisi"""
         self.col = col
         self.row = row
         self.terrain_type = terrain_type
 
-        # Seuil de déclenchement du dérapage
-        # Plus la valeur est faible, plus il est facile de déraper.
+        # Seuil de déclenchement du dérapage,plus la valeur est faible, plus il est facile de déraper.
         drift_thresholds = {
             "asphalt": 0.8,
             "grass": 0.5,
@@ -36,7 +40,6 @@ class RoadTile:
         }
         self.drift_threshold = drift_thresholds.get(terrain_type, 0.8)
 
-        # Conservation de la vitesse latérale pendant le dérapage
         # Plus la valeur est proche de 1, moins il y a de frottement.
         drift_friction = {
             "asphalt": 0.80,
@@ -47,7 +50,7 @@ class RoadTile:
         }
         self.drift_friction = drift_friction.get(terrain_type, 0.80)
 
-        # Traction : facilité d'accélération et de freinage
+        # L'adhérence varie selon le type de terrain
         tractions = {
             "asphalt": 1.0,
             "grass": 0.6,
@@ -62,20 +65,20 @@ class RoadTile:
     def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
         """Retourne le sprite de la tuile, en le construisant si nécessaire.
 
-        Le sprite est mis en cache : si on le redemande avec la même taille,
-        la surface existante est réutilisée. Si ``tile_size`` change, le cache
-        est invalidé et un nouveau sprite est construit.
+        Si une image de la même taille existe déjà, elle est réutilisée.
+        Si la taille change, une nouvelle image est créée et mise en cache.
 
         Args:
-            tile_size: Côté du carré en pixels. Par défaut ``TILE_SIZE``.
+            tile_size: Taille du côté de la tuile en pixels.
 
         Returns:
-            Une surface pygame de taille ``tile_size x tile_size``.
+            La surface pygame représentant la tuile.
         """
         if self.sprite and self.sprite.get_width() == tile_size:
             return self.sprite
 
         surface = pygame.Surface((tile_size, tile_size))
+        #couleurs assosiée à chaque type de terrain
         colors = {
             "asphalt": (80, 80, 90),
             "grass": (50, 150, 50),
@@ -86,7 +89,7 @@ class RoadTile:
 
         color = colors.get(self.terrain_type, (80, 80, 90))
         surface.fill(color)
-
+        # Ajout d'une bordure pour distinguer les différentes tuiles
         pygame.draw.rect(surface, (60, 60, 70), surface.get_rect(), 2)
         self.sprite = surface
         return self.sprite
