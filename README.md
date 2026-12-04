@@ -25,7 +25,7 @@ Prérequis d'instalation :
     -pip (gestionnaire de paquets Python).
 
 Installation des dépendances:
-    -Cloner le dépôt GitHub :git clone URL_DU_DEPOT
+    -Cloner le dépôt GitHub :git clone https://github.com/tahrioumaima3-alt/projet-python
     -Accéder au dossier du projet : cd marioo_kart
     -Installer les dépendances : python -m pip install -r requirements.txt
 
